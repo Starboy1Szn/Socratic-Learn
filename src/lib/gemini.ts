@@ -18,7 +18,7 @@ export async function generateQuestions(
   transcript: string,
   difficulty: "easy" | "medium" | "hard" = "medium"
 ): Promise<GeneratedQuestion[]> {
-  const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite" });
 
   const difficultyGuide = {
     easy: "basic recall and simple understanding",
@@ -28,20 +28,22 @@ export async function generateQuestions(
 
   const prompt = `You are an expert educational AI tutor. Analyze the following video transcript and generate exactly 5 multiple-choice questions.
 
+CRITICAL RULE: You MUST write ALL output — questions, options, topics, and explanations — in ENGLISH ONLY, regardless of what language the transcript is in. Translate all concepts into English.
+
 DIFFICULTY LEVEL: ${difficulty} (${difficultyGuide[difficulty]})
 
 REQUIREMENTS:
 - Questions must test conceptual understanding, not just memorization
 - Each question must have exactly 4 options (A, B, C, D)
 - Only one correct answer per question
-- Include a short explanation for each correct answer
-- Identify the key topic/concept each question tests
-- If possible, identify the approximate timestamp (in seconds) where the concept appears in the transcript
+- Explanation must be 2-3 sentences explaining WHY the correct answer is right
+- Topic must be a short English phrase (max 4 words) identifying the concept tested
+- Timestamp: find the approximate time in seconds in the video where this concept is explained. This is REQUIRED — look at the offset values in the transcript and use the closest one. Only use null if the transcript has no timing data at all.
 
 TRANSCRIPT:
 ${transcript.slice(0, 15000)}
 
-Respond ONLY with valid JSON in this exact format:
+Respond ONLY with a valid JSON array. No markdown, no backticks, no explanation — just the JSON:
 [
   {
     "questionText": "...",
@@ -52,7 +54,7 @@ Respond ONLY with valid JSON in this exact format:
     "correctAnswer": "A",
     "explanation": "...",
     "topic": "...",
-    "timestamp": null
+    "timestamp": 120
   }
 ]`;
 
@@ -68,26 +70,61 @@ Respond ONLY with valid JSON in this exact format:
 export async function generateHint(
   questionText: string,
   options: string[],
-  correctAnswer: string,
-  userWrongAnswer: string
+  selectedAnswer: string
 ): Promise<string> {
-  const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite" });
 
-  const prompt = `You are a Socratic tutor. A student answered a question incorrectly. 
-DO NOT reveal the correct answer. Instead, provide a guiding hint that helps them think through the problem.
+  const selectedOption = options[["A", "B", "C", "D"].indexOf(selectedAnswer)];
+
+  const prompt = `You are a Socratic tutor. A student is unsure about their answer to a quiz question and has asked for a hint. You do NOT know whether their answer is right or wrong — do not assume either way.
 
 Question: ${questionText}
-Options: A) ${options[0]}, B) ${options[1]}, C) ${options[2]}, D) ${options[3]}
-Student chose: ${userWrongAnswer}
-(The correct answer is ${correctAnswer}, but DO NOT mention this)
+All options: A) ${options[0]}  B) ${options[1]}  C) ${options[2]}  D) ${options[3]}
+Student selected: ${selectedAnswer}) ${selectedOption}
 
-Provide a brief, encouraging Socratic hint (2-3 sentences) that:
-1. Gently explains why their choice might not be right
-2. Points them toward the correct reasoning
-3. Encourages them to reconsider
+Write a Socratic hint (2-3 sentences) that:
+1. Makes the student think more deeply about the core concept the question is testing
+2. Asks a guiding question that helps them reason through ALL the options carefully
+3. Does NOT reveal, confirm, or deny which answer is correct — treat their selection as unknown
 
-Respond with ONLY the hint text, no formatting.`;
+The hint must apply equally whether they are right or wrong. Write in English only. No formatting, just plain text.`;
 
   const result = await model.generateContent(prompt);
   return result.response.text().trim();
+}
+
+export async function gradeExplanation(
+  questionText: string,
+  correctAnswer: string,
+  correctOptionText: string,
+  explanation: string,
+  studentExplanation: string
+): Promise<{ passed: boolean; feedback: string }> {
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite" });
+
+  const prompt = `You are a strict but fair educational tutor grading a student's understanding.
+
+The student got this quiz question WRONG and then had to explain why the correct answer is right.
+
+Question: ${questionText}
+Correct answer: ${correctAnswer}) ${correctOptionText}
+Official explanation: ${explanation}
+
+Student's explanation: "${studentExplanation}"
+
+Evaluate if the student genuinely understands the concept — not just copied words, but shows real comprehension.
+
+Respond ONLY with a valid JSON object, no markdown:
+{
+  "passed": true or false,
+  "feedback": "2-3 sentences of specific feedback. If passed, affirm what they got right and add one interesting insight. If failed, point out exactly what's missing in their understanding and what they should think about."
+}`;
+
+  const result = await model.generateContent(prompt);
+  const text = result.response.text();
+
+  const jsonMatch = text.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) return { passed: false, feedback: "Could not evaluate your response. Please try again." };
+
+  return JSON.parse(jsonMatch[0]) as { passed: boolean; feedback: string };
 }

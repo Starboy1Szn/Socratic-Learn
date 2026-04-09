@@ -21,18 +21,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Question not found" }, { status: 404 });
     }
 
-    if (userAnswer === question.correctAnswer) {
-      return NextResponse.json({ hint: "That's actually correct! Well done." });
-    }
-
+    // Never pass the correct answer — generate a blind Socratic hint
     const hint = await generateHint(
       question.questionText,
       [question.optionA, question.optionB, question.optionC, question.optionD],
-      question.correctAnswer,
       userAnswer
     );
 
-    // Mark hint as used
     await db
       .update(questions)
       .set({ hintUsed: true })

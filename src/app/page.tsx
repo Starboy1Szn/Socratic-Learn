@@ -21,13 +21,13 @@ import {
   Loader2,
   ArrowRight,
   Sparkles,
+  PenLine,
 } from "lucide-react";
 
 export default function Home() {
   const [url, setUrl] = useState("");
-  const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">(
-    "medium"
-  );
+  const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">("medium");
+  const [explainItBack, setExplainItBack] = useState(false);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
@@ -52,8 +52,7 @@ export default function Home() {
         return;
       }
 
-      // Store quiz data in sessionStorage for the quiz page
-      sessionStorage.setItem("quizData", JSON.stringify(data));
+      sessionStorage.setItem("quizData", JSON.stringify({ ...data, explainItBack }));
       router.push("/quiz");
     } catch {
       toast.error("Failed to connect to server");
@@ -162,6 +161,44 @@ export default function Home() {
                     {level}
                   </button>
                 ))}
+              </div>
+            </div>
+
+            {/* Explain It Back Toggle */}
+            <div
+              onClick={() => setExplainItBack((v) => !v)}
+              className={`flex items-start gap-3 rounded-xl border-2 px-4 py-3 cursor-pointer transition-all select-none ${
+                explainItBack
+                  ? "border-violet-400 bg-violet-50"
+                  : "border-slate-200 bg-white hover:border-slate-300"
+              }`}
+            >
+              <div
+                className={`mt-0.5 w-10 h-6 rounded-full flex-shrink-0 transition-colors relative ${
+                  explainItBack ? "bg-violet-500" : "bg-slate-200"
+                }`}
+              >
+                <span
+                  className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all ${
+                    explainItBack ? "left-5" : "left-1"
+                  }`}
+                />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <PenLine className={`h-4 w-4 ${explainItBack ? "text-violet-600" : "text-slate-400"}`} />
+                  <span className={`text-sm font-semibold ${explainItBack ? "text-violet-700" : "text-slate-600"}`}>
+                    Explain It Back Mode
+                  </span>
+                  {explainItBack && (
+                    <span className="text-xs bg-violet-100 text-violet-600 px-2 py-0.5 rounded-full font-medium">
+                      ON
+                    </span>
+                  )}
+                </div>
+                <p className={`text-xs mt-0.5 ${explainItBack ? "text-violet-600" : "text-slate-400"}`}>
+                  For questions you get wrong, you&apos;ll explain the concept back in your own words before seeing your score.
+                </p>
               </div>
             </div>
 
