@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Retribution: Socratic AI Tutor
+
+A full-stack web app that turns any YouTube video into an interactive learning session. It extracts the video transcript and uses Google Gemini to generate quizzes, Socratic hints, and graded explanations.
+
+
+## Features
+
+- **Transcript-based quizzes:** paste a YouTube link and get quiz questions generated from the video content
+- **Socratic hints:** hints guide you toward the answer without revealing it
+- **Explain It Back mode:** write an explanation in your own words and the AI grades it
+- **Timestamp links:** jump back to the exact part of the video related to each question
+- **Gamification:** XP, levels, and daily streaks to keep you motivated
+- **Performance dashboard:** track your progress and results over time
+
+## Tech Stack
+
+| Area | Technology |
+|------|------------|
+| Framework | Next.js 15 (App Router), React 19 |
+| Styling | Tailwind CSS, shadcn/ui, Framer Motion |
+| AI | Google Gemini 2.5 Flash-Lite |
+| Database | Drizzle ORM with SQLite / Turso |
+| Transcripts | youtube-transcript-plus |
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 18 or later
+- A Google Gemini API key
+
+### Installation
+
+```bash
+git clone https://github.com/Starboy1Szn/Retribution.git
+cd Retribution
+npm install
+```
+
+### Environment Variables
+
+Create a `.env.local` file in the project root:
+
+```
+GEMINI_API_KEY=your_api_key_here
+```
+
+### Run Locally
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How It Works
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. The app fetches the transcript of the YouTube video you provide.
+2. The transcript is sent to Gemini with prompts that generate questions, hints, and grading.
+3. Hints are generated without access to the answer, so they guide rather than reveal.
+4. Your results update your XP, level, streak, and dashboard stats in the database.
 
-## Learn More
 
-To learn more about Next.js, take a look at the following resources:
+## Roadmap
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Deploy to Vercel with Turso
+- Support more video sources
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Author
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Harry, B.Tech CSBS, SRM Institute of Science and Technology
